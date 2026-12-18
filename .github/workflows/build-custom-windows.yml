@@ -51,7 +51,7 @@ jobs:
 
       - name: Install Flutter
         id: flutter
-        uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225 # v2.12.0
+        uses: subosito/flutter-action@v2
         with:
           channel: "stable"
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -59,18 +59,23 @@ jobs:
 
       - name: Replace engine with RustDesk custom Flutter engine
         run: |
+          $flutterRoot = $env:FLUTTER_ROOT
+          if (-not $flutterRoot -or -not (Test-Path "$flutterRoot\bin\flutter.bat")) {
+            throw "Flutter not found at FLUTTER_ROOT='$flutterRoot'"
+          }
+          $env:PATH = "$flutterRoot\bin;$flutterRoot\bin\cache\dart-sdk\bin;$env:PATH"
           flutter doctor -v
           flutter precache --windows
           Invoke-WebRequest -Uri https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip -OutFile windows-x64-release.zip
           if ((Get-FileHash windows-x64-release.zip -Algorithm SHA256).Hash -ne 'ec8cabf36ee4ff24c8d98de25b00e70781eb03876265aee84d0fe554a110036e') { throw 'windows-x64-release.zip: SHA-256 mismatch' }
           Expand-Archive -Path windows-x64-release.zip -DestinationPath windows-x64-release
-          mv -Force windows-x64-release/* C:/hostedtoolcache/windows/flutter/stable-${{ env.FLUTTER_VERSION }}-x64/bin/cache/artifacts/engine/windows-x64-release/
+          Move-Item -Force -Path windows-x64-release\* -Destination "$flutterRoot\bin\cache\artifacts\engine\windows-x64-release\"
 
       - name: Patch Flutter
         shell: bash
         run: |
-          cp .github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff $(dirname $(dirname $(which flutter)))
-          cd $(dirname $(dirname $(which flutter)))
+          cd "$FLUTTER_ROOT"
+          cp "$GITHUB_WORKSPACE/.github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff" .
           git apply flutter_3.24.4_dropdown_menu_enableFilter.diff
 
       - name: Get Flutter packages
