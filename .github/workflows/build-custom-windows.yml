@@ -63,17 +63,21 @@ jobs:
           if (-not $flutterRoot -or -not (Test-Path "$flutterRoot\bin\flutter.bat")) {
             throw "Flutter not found at FLUTTER_ROOT='$flutterRoot'"
           }
+          "$flutterRoot\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          "$flutterRoot\bin\cache\dart-sdk\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
           $env:PATH = "$flutterRoot\bin;$flutterRoot\bin\cache\dart-sdk\bin;$env:PATH"
           flutter doctor -v
           flutter precache --windows
           Invoke-WebRequest -Uri https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip -OutFile windows-x64-release.zip
           if ((Get-FileHash windows-x64-release.zip -Algorithm SHA256).Hash -ne 'ec8cabf36ee4ff24c8d98de25b00e70781eb03876265aee84d0fe554a110036e') { throw 'windows-x64-release.zip: SHA-256 mismatch' }
           Expand-Archive -Path windows-x64-release.zip -DestinationPath windows-x64-release
-          Move-Item -Force -Path windows-x64-release\* -Destination "$flutterRoot\bin\cache\artifacts\engine\windows-x64-release\"
+          Copy-Item -Recurse -Force -Path "windows-x64-release\*" -Destination "$flutterRoot\bin\cache\artifacts\engine\windows-x64-release\"
+          Remove-Item -Recurse -Force windows-x64-release, windows-x64-release.zip
 
       - name: Patch Flutter
         shell: bash
         run: |
+          git config --global --add safe.directory "$FLUTTER_ROOT"
           cd "$FLUTTER_ROOT"
           cp "$GITHUB_WORKSPACE/.github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff" .
           git apply flutter_3.24.4_dropdown_menu_enableFilter.diff
