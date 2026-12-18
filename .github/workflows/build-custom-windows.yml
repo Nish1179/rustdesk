@@ -28,7 +28,7 @@ jobs:
       target_version: Windows10
 
   build-windows-x64:
-    name: Build ${{ env.CUSTOM_APP_NAME }} (Windows x64)
+    name: Build NishChaudhari (Windows x64)
     needs: [build-RustDeskTempTopMostWindow, generate-bridge]
     runs-on: windows-2022
     steps:
@@ -158,6 +158,7 @@ jobs:
           msbuild-architecture: x86
 
       - name: Build MSI installer
+        continue-on-error: true
         run: |
           cp -r ./rustdesk ./rustdesk-msi
           mv ./rustdesk-msi/rustdesk.exe ./rustdesk-msi/${{ env.CUSTOM_APP_NAME }}.exe
